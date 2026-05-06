@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MD Turbo IA - Assistente Inteligente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --chat-bg: #171717;
+            --text-color: #e4e4e4;
+            --text-muted: #9a9a9a;
+            --accent-color: #007AFF;
+            --accent-hover: #0056D6;
+            --user-msg-bg: #2b2b2b;
+            --border-color: #2d2d2d;
+            --success-color: #34C759;
+            --error-color: #FF3B30;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #007AFF, #0056D6);
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-text h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .config-btn, .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .config-btn:hover, .clear-btn:hover {
+            color: var(--text-color);
+            border-color: var(--text-muted);
+        }
+
+        .clear-btn:hover {
+            color: var(--error-color);
+            border-color: var(--error-color);
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: var(--chat-bg);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--error-color);
+        }
+
+        .status-dot.active {
+            background: var(--success-color);
+        }
+
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        #chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #chat-container::-webkit-scrollbar-thumb {
+            background-color: #333;
+            border-radius: 20px;
+        }
+
+        #welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            text-align: center;
+            gap: 20px;
+        }
+
+        #welcome-screen h2 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #007AFF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #welcome-screen p {
+            color: var(--text-muted);
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+            max-width: 700px;
+            width: 100%;
+        }
+
+        .suggestion-btn {
+            background-color: var(--chat-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 13px;
+            text-align: left;
+            transition: all 0.3s;
+        }
+
+        .suggestion-btn:hover {
+            background-color: #222;
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+            color: white;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .message.user .avatar {
+            background-color: #333;
+        }
+
+        .message.ai .avatar {
+            background: linear-gradient(135deg, #007AFF, #0056D6);
+        }
+
+        .message-content {
+            background-color: var(--user-msg-bg);
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            font-size: 15px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-width: 70%;
+        }
+
+        .message.ai .message-content {
+            background-color: var(--chat-bg);
+            border: 1px solid var(--border-color);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 6px;
+            padding: 12px 18px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .input-area {
+            padding: 20px;
+            background-color: var(--bg-color);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            background-color: var(--chat-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 24px;
+            padding: 8px 12px;
+            transition: all 0.3s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-color);
+        }
+
+        #user-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-color);
+            font-size: 15px;
+            padding: 8px;
+            resize: none;
+            max-height: 150px;
+        }
+
+        #user-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        #send-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #send-btn:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            transform: scale(1.05);
+        }
+
+        #send-btn:disabled {
+            background-color: #333;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .footer-text {
+            text-align: center;
+            font-size: 11px;
+            color: #555;
+            margin-top: 10px;
+        }
+
+        #api-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--chat-bg);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 450px;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+
+        .modal-content p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: #222;
+            color: white;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-save { background: var(--accent-color); color: white; }
+        .btn-cancel { background: #333; color: white; }
+
+        @media (max-width: 600px) {
+            .message-content { max-width: 85%; font-size: 14px; }
+            .suggestion-grid { grid-template-columns: 1fr; }
+            #welcome-screen h2 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">
+                <span class="material-icons-round" style="font-size: 20px;">auto_awesome</span>
+            </div>
+            <div class="logo-text">
+                <h1>MD Turbo IA</h1>
+                <span>Assistente Inteligente</span>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <div class="api-status" id="api-status">
+                <div class="status-dot" id="status-dot"></div>
+                <span id="status-text">Não configurada</span>
+            </div>
+            <button class="clear-btn" onclick="clearChat()" title="Limpar conversa">
+                <span class="material-icons-round" style="font-size: 20px;">delete_outline</span>
+            </button>
+            <button class="config-btn" onclick="openModal()" title="Configurar API Key">
+                <span class="material-icons-round" style="font-size: 20px;">key</span>
+            </button>
+        </div>
+    </header>
+
+    <div id="chat-container">
+        <div id="welcome-screen">
+            <h2>✨ MD Turbo IA</h2>
+            <p>Sou seu assistente inteligente. Como posso ajudá-lo hoje?</p>
+            <div class="suggestion-grid">
+                <button class="suggestion-btn" onclick="useSuggestion('Crie um código Python para análise de dados com pandas')">📊 Análise de dados com Python</button>
+                <button class="suggestion-btn" onclick="useSuggestion('Explique machine learning de forma simples')">🤖 Machine Learning explicado</button>
+                <button class="suggestion-btn" onclick="useSuggestion('Ajude-me com um plano de negócios para startup tech')">💼 Plano de negócios tech</button>
+                <button class="suggestion-btn" onclick="useSuggestion('Roteiro para aprender React em 2024')">⚛️ Roteiro React 2024</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrapper">
+            <textarea id="user-input" placeholder="Digite sua mensagem..." rows="1" onkeydown="handleKeyDown(event)"></textarea>
+            <button id="send-btn" onclick="sendMessage()">
+                <span class="material-icons-round" style="font-size: 20px;">send</span>
+            </button>
+        </div>
+        <div class="footer-text">MD Turbo IA pode cometer erros. Verifique informações importantes.</div>
+    </div>
+
+    <div id="api-modal">
+        <div class="modal-content">
+            <h3>⚙️ Configurar API Key</h3>
+            <p>Para usar a MD Turbo IA, você precisa de uma chave da API do Google Gemini. Acesse <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--accent-color);">Google AI Studio</a>, crie sua chave e cole abaixo.</p>
+            <input type="password" id="api-key-input" placeholder="Cole sua API Key aqui...">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+                <button class="btn-save" onclick="saveApiKey()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let conversationHistory = [];
+        let API_KEY = localStorage.getItem('md_turbo_api_key') || '';
+        let isProcessing = false;
+
+        const chatContainer = document.getElementById('chat-container');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Modelos disponíveis do Gemini (testados e funcionando)
+        const GEMINI_MODELS = [
+            'gemini-1.5-pro',
+            'gemini-1.5-flash',
+            'gemini-pro'
+        ];
+
+        let currentModelIndex = 0;
+
+        function updateApiStatus() {
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            
+            if(API_KEY) {
+                statusDot.classList.add('active');
+                statusText.textContent = 'API Configurada';
+                statusText.style.color = '#34C759';
+            } else {
+                statusDot.classList.remove('active');
+                statusText.textContent = 'API não configurada';
+                statusText.style.color = '#FF3B30';
+            }
+        }
+
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+        });
+
+        window.onload = () => {
+            updateApiStatus();
+            if(!API_KEY) {
+                setTimeout(() => openModal(), 500);
+            }
+            userInput.focus();
+        };
+
+        function openModal() {
+            document.getElementById('api-modal').style.display = 'flex';
+            document.getElementById('api-key-input').value = API_KEY;
+        }
+
+        function closeModal() {
+            document.getElementById('api-modal').style.display = 'none';
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if(key) {
+                API_KEY = key;
+                localStorage.setItem('md_turbo_api_key', key);
+                updateApiStatus();
+                closeModal();
+                showNotification('API Key salva com sucesso!', 'success');
+            } else {
+                showNotification('Por favor, insira uma chave válida.', 'error');
+            }
+        }
+
+        function clearChat() {
+            if(confirm('Tem certeza que deseja limpar toda a conversa?')) {
+                conversationHistory = [];
+                const messages = chatContainer.querySelectorAll('.message');
+                messages.forEach(msg => msg.remove());
+                welcomeScreen.style.display = 'flex';
+                showNotification('Conversa limpa com sucesso!', 'success');
+            }
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#34C759' : '#FF3B30'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 10px;
+                font-size: 14px;
+                z-index: 1000;
+                animation: fadeIn 0.3s ease-out;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        function useSuggestion(text) {
+            userInput.value = text;
+            sendMessage();
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function callGeminiAPI(model, contents, retryCount = 0) {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${API_KEY}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: contents,
+                    generationConfig: {
+                        temperature: 0.7,
+                        topK: 40,
+                        topP: 0.95,
+                        maxOutputTokens: 2048,
+                    }
+                })
+            });
+
+            if (!response.ok && retryCount < GEMINI_MODELS.length - 1) {
+                // Tenta o próximo modelo
+                return callGeminiAPI(GEMINI_MODELS[retryCount + 1], contents, retryCount + 1);
+            }
+
+            return response;
+        }
+
+        async function sendMessage() {
+            if(isProcessing) {
+                showNotification('Aguarde a resposta anterior...', 'error');
+                return;
+            }
+            
+            const text = userInput.value.trim();
+            if (!text) return;
+            
+            if(!API_KEY) {
+                showNotification('Por favor, configure sua API Key primeiro!', 'error');
+                openModal();
+                return;
+            }
+
+            if(welcomeScreen) {
+                welcomeScreen.style.display = 'none';
+            }
+
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            
+            addMessageToUI(text, 'user');
+            conversationHistory.push({ role: "user", parts: [{ text }] });
+            
+            isProcessing = true;
+            sendBtn.disabled = true;
+            
+            const typingId = showTypingIndicator();
+
+            try {
+                // Tenta usar o modelo padrão primeiro
+                const response = await callGeminiAPI(GEMINI_MODELS[0], conversationHistory);
+
+                removeTypingIndicator(typingId);
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error?.message || `Erro ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if(data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
+                    const aiResponse = data.candidates[0].content.parts[0].text;
+                    addMessageToUI(aiResponse, 'ai');
+                    conversationHistory.push({ role: "model", parts: [{ text: aiResponse }] });
+                } else {
+                    throw new Error("Resposta inválida da API");
+                }
+
+            } catch (error) {
+                removeTypingIndicator(typingId);
+                console.error("Erro detalhado:", error);
+                
+                let errorMsg = "Desculpe, ocorreu um erro. ";
+                
+                if(error.message.includes("API key") || error.message.includes("403")) {
+                    errorMsg = "❌ Chave de API inválida. Clique no ícone da chave para configurar corretamente.";
+                } else if(error.message.includes("429")) {
+                    errorMsg = "⏱️ Muitas requisições. Aguarde um momento e tente novamente.";
+                } else if(error.message.includes("not found") || error.message.includes("not supported")) {
+                    errorMsg = "🔧 Modelo não disponível. Tentaremos novamente com um modelo compatível.\n\nDica: Verifique se sua chave API tem acesso ao Gemini. Acesse aistudio.google.com e ative a API.";
+                } else {
+                    errorMsg += error.message;
+                }
+                
+                addMessageToUI(errorMsg, 'ai');
+            } finally {
+                isProcessing = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function addMessageToUI(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', sender);
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('avatar');
+            
+            if(sender === 'user') {
+                avatarDiv.innerHTML = '<span class="material-icons-round" style="font-size: 20px;">person</span>';
+            } else {
+                avatarDiv.innerHTML = '<span class="material-icons-round" style="font-size: 20px;">auto_awesome</span>';
+            }
+
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('message-content');
+            
+            let formattedText = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code style="background: #1e1e1e; padding: 2px 4px; border-radius: 4px;">$1</code>')
+                .replace(/\n/g, '<br>');
+            
+            contentDiv.innerHTML = formattedText;
+
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(contentDiv);
+
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function showTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const typingDiv = document.createElement('div');
+            typingDiv.classList.add('message', 'ai');
+            typingDiv.id = id;
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('avatar');
+            avatarDiv.innerHTML = '<span class="material-icons-round" style="font-size: 20px;">auto_awesome</span>';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('typing-indicator');
+            contentDiv.innerHTML = '<span></span><span></span><span></span>';
+
+            typingDiv.appendChild(avatarDiv);
+            typingDiv.appendChild(contentDiv);
+
+            chatContainer.appendChild(typingDiv);
+            scrollToBottom();
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if(el) el.remove();
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => {
+                chatContainer.scrollTo({
+                    top: chatContainer.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 100);
+        }
+    </script>
+</body>
+</html>
